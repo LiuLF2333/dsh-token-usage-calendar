@@ -1,0 +1,16 @@
+# Installed dependencies and local package-manager state
+node_modules/
+.pnpm-store/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

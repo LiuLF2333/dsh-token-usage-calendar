@@ -1,0 +1,333 @@
+window.__ModuleLoader__.load({
+  id: '@local/dsh-token-usage-calendar',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+    const NS = 'token-usage-calendar';
+    const css = `
+      .tuc-page{box-sizing:border-box;width:min(100%,860px);margin:0 auto;padding:32px 28px;color:var(--dsw-alias-label-primary)}
+      .tuc-page-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+      .tuc-page-icon{color:var(--dsw-alias-brand-primary);flex:none}
+      .tuc-title{margin:0;font-size:20px;font-weight:600;line-height:28px}
+      .tuc-period{margin-left:auto;color:var(--dsw-alias-label-secondary);font-size:12px}
+      .tuc-back-button{padding:6px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer}
+      .tuc-back-button:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+      .tuc-summary{display:flex;align-items:baseline;gap:8px;margin-bottom:18px}
+      .tuc-summary-value{font-size:24px;line-height:32px;font-weight:650;font-variant-numeric:tabular-nums}
+      .tuc-summary-label{color:var(--dsw-alias-label-secondary);font-size:13px}
+      .tuc-load-row{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+      .tuc-load-button{padding:7px 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
+      .tuc-load-button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
+      .tuc-load-button:disabled{opacity:.6;cursor:default}
+      .tuc-load-status{color:var(--dsw-alias-label-secondary);font-size:12px}
+      .tuc-card{padding:20px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1)}
+      .tuc-chart-scroll{max-width:100%;overflow-x:auto;padding:4px 2px}
+      .tuc-months{display:grid;grid-template-columns:repeat(13,14px);gap:5px;width:max-content;margin:0 0 8px 30px;min-height:16px}
+      .tuc-month{overflow:visible;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;white-space:nowrap}
+      .tuc-chart{display:grid;grid-template-columns:24px max-content;gap:6px;align-items:start;width:max-content}
+      .tuc-weekdays{display:grid;grid-template-rows:repeat(7,14px);gap:5px;color:var(--dsw-alias-label-secondary);font-size:10px;line-height:14px;text-align:center}
+      .tuc-days{display:grid;grid-template-rows:repeat(7,14px);gap:5px;width:max-content}
+      .tuc-week-row{display:grid;grid-template-columns:repeat(13,14px);gap:5px;width:max-content}
+      .tuc-day{box-sizing:border-box;width:14px;height:14px;min-width:14px;padding:0;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 80%,transparent);border-radius:3px;background:var(--dsw-alias-bg-layer-2);appearance:none}
+      .tuc-day:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;z-index:1}
+      .tuc-day[data-level="1"]{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,var(--dsw-alias-bg-layer-2));border-color:transparent}
+      .tuc-day[data-level="2"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 35%,color-mix(in srgb,var(--dsw-alias-state-success-primary) 35%,var(--dsw-alias-bg-layer-2)));border-color:transparent}
+      .tuc-day[data-level="3"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 64%,var(--dsw-alias-bg-layer-2));border-color:transparent}
+      .tuc-day[data-level="4"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 84%,var(--dsw-alias-bg-layer-2));border-color:transparent}
+      .tuc-day[data-future="true"]{visibility:hidden}
+      .tuc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:var(--dsw-alias-label-secondary);font-size:11px}
+      .tuc-legend{display:flex;align-items:center;gap:4px}
+      .tuc-legend .tuc-day{display:block;width:12px;height:12px}
+      .tuc-empty{padding:22px 0 4px;color:var(--dsw-alias-label-secondary);font-size:13px;text-align:center}
+      .tuc-footer-button{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0;padding:7px 10px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer}
+      .tuc-footer-button:hover{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+      .tuc-footer-label{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px}
+      .tuc-footer-label svg{flex:none;color:var(--dsw-alias-brand-primary)}
+      .tuc-footer-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums}
+      .tuc-collapsed{justify-content:center;width:36px;height:36px;padding:0}
+      .tuc-mini{display:block;box-sizing:border-box;width:100%;min-width:0;padding:8px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;cursor:pointer;text-align:left;appearance:none}
+      .tuc-mini-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px}
+      .tuc-mini-title{display:flex;align-items:center;gap:5px;min-width:0;color:var(--dsw-alias-label-secondary);font-size:11px;font-weight:600}
+      .tuc-mini-title svg{flex:none;color:var(--dsw-alias-brand-primary)}
+      .tuc-mini-total{overflow:hidden;color:var(--dsw-alias-label-primary);font-size:11px;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+      .tuc-mini-months{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;margin:0 0 4px 14px;height:12px;overflow:hidden}
+      .tuc-mini-months span{overflow:hidden;color:var(--dsw-alias-label-secondary);font-size:8px;line-height:12px;white-space:nowrap}
+      .tuc-mini-chart{display:grid;grid-template-columns:10px minmax(0,1fr);gap:4px;align-items:stretch}
+      .tuc-mini-weekdays{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:2px;align-self:stretch;color:var(--dsw-alias-label-secondary);font-size:7px;line-height:1;text-align:center}
+      .tuc-mini-days{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:2px;width:100%;min-width:0}
+      .tuc-mini .tuc-day{width:100%;min-width:0;height:auto;aspect-ratio:1;border-radius:2px}
+      @media(max-width:600px){.tuc-page{padding:20px 14px}.tuc-card{padding:14px}.tuc-days,.tuc-months{gap:3px}.tuc-months{grid-template-columns:repeat(13,12px)}.tuc-day{width:12px;min-width:12px;height:12px}.tuc-days{grid-template-rows:repeat(7,12px)}.tuc-week-row{grid-template-columns:repeat(13,12px);gap:3px}.tuc-weekdays{grid-template-rows:repeat(7,12px);gap:3px}}
+      @media(forced-colors:active){.tuc-day[data-level]{outline:1px solid CanvasText}}
+    `;
+
+    function formatCount(value, localeId) {
+      return new Intl.NumberFormat(localeId).format(value);
+    }
+
+    function collectDays(snapshot) {
+      const totals = new Map();
+      if (!snapshot || typeof snapshot !== 'object') return totals;
+      const ids = Array.isArray(snapshot.ids) ? snapshot.ids : Object.keys(snapshot.byId || {});
+      for (const id of ids) {
+        const summary = snapshot.byId?.[id];
+        const rows = summary?.projectionValues?.localTokenUsageDays
+          ?? snapshot.projectionsBySession?.[id]?.values?.localTokenUsageDays;
+        if (!Array.isArray(rows)) continue;
+        for (const row of rows) {
+          if (typeof row?.date !== 'string' || !Number.isSafeInteger(row.tokens) || row.tokens < 0) continue;
+          const total = (totals.get(row.date) || 0) + row.tokens;
+          if (Number.isSafeInteger(total)) totals.set(row.date, total);
+        }
+      }
+      return totals;
+    }
+
+    function getCalendar(today, localeId) {
+      const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+      const mondayOffset = (new Date(todayStart).getUTCDay() + 6) % 7;
+      const start = todayStart - (mondayOffset + 84) * 86400000;
+      const weekMonths = Array(13).fill('');
+      const cells = [];
+      let previousMonth = '';
+      for (let index = 0; index < 91; index += 1) {
+        const date = new Date(start + index * 86400000);
+        const dateKey = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+        const week = Math.floor(index / 7);
+        const monthKey = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+        if (monthKey !== previousMonth) {
+          weekMonths[week] = new Intl.DateTimeFormat(localeId, { month: 'short', timeZone: 'UTC' }).format(date);
+          previousMonth = monthKey;
+        }
+        cells.push({ date, dateKey, week, weekday: index % 7, future: date.getTime() > todayStart });
+      }
+      return { todayStart, weekMonths, cells };
+    }
+
+    function CalendarGrid({ snapshot, localeId, labels }) {
+      const totals = collectDays(snapshot);
+      const today = new Date();
+      const { todayStart, weekMonths, cells } = getCalendar(today, localeId);
+      const amounts = cells.map(({ dateKey }) => totals.get(dateKey) || 0);
+      const max = Math.max(0, ...amounts);
+      const shownTotal = cells.reduce((sum, cell) => cell.future ? sum : sum + (totals.get(cell.dateKey) || 0), 0);
+      const hasUsage = shownTotal > 0;
+      const levels = amounts.map(tokens => tokens <= 0 || max === 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(tokens / max * 4))));
+      const dateFormatter = new Intl.DateTimeFormat(localeId, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      const totalLabel = `${formatCount(shownTotal, localeId)} ${labels('tokens')}`;
+      const monthDayFormatter = new Intl.DateTimeFormat(localeId, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      const dateRange = `${monthDayFormatter.format(cells[0].date)} – ${monthDayFormatter.format(new Date(todayStart))}`;
+      const weekdayLabels = Array.from({ length: 7 }, (_, index) => labels(`weekday${index + 1}`));
+      const gridRef = React.useRef(null);
+      const todayCell = cells.find(cell => cell.date.getTime() === todayStart);
+      const todayIndex = todayCell === undefined ? 0 : todayCell.week * 7 + todayCell.weekday;
+      const lastWeek = 12;
+      function handleGridKeyDown(event) {
+        const index = Number(event.target?.dataset?.dayIndex);
+        if (!Number.isInteger(index)) return;
+        let week = Math.floor(index / 7);
+        let weekday = index % 7;
+        if (event.key === 'ArrowUp') weekday = Math.max(0, weekday - 1);
+        else if (event.key === 'ArrowDown') weekday = Math.min(6, weekday + 1);
+        else if (event.key === 'ArrowLeft') week = Math.max(0, week - 1);
+        else if (event.key === 'ArrowRight') week = Math.min(lastWeek, week + 1);
+        else if (event.key === 'Home') week = 0;
+        else if (event.key === 'End') week = lastWeek;
+        else return;
+        event.preventDefault();
+        const target = Math.min(todayIndex, week * 7 + weekday);
+        gridRef.current?.querySelector(`[data-day-index=\"${target}\"]`)?.focus();
+      }
+
+      return h(React.Fragment, null,
+        h('div', { className: 'tuc-summary' },
+          h('strong', { className: 'tuc-summary-value' }, totalLabel),
+          h('span', { className: 'tuc-summary-label' }, labels('total'))),
+        h('section', { className: 'tuc-card', 'aria-label': labels('title') },
+          h('div', { className: 'tuc-chart-scroll' },
+            h('div', { className: 'tuc-months', 'aria-hidden': true }, weekMonths.map((month, index) => h('span', { key: index, className: 'tuc-month' }, month))),
+            h('div', { className: 'tuc-chart' },
+            h('div', { className: 'tuc-weekdays', 'aria-hidden': true }, weekdayLabels.map((day, index) => h('span', { key: index }, day))),
+            h('div', {
+              ref: gridRef,
+              className: 'tuc-days',
+              role: 'grid',
+              'aria-label': labels('title'),
+              onKeyDown: handleGridKeyDown,
+            }, Array.from({ length: 7 }, (_, weekday) => h('div', {
+              key: weekday,
+              className: 'tuc-week-row',
+              role: 'row',
+              'aria-label': weekdayLabels[weekday],
+            }, cells.filter(cell => cell.weekday === weekday).map(cell => {
+              const index = cell.week;
+              const tokens = amounts[index * 7 + weekday];
+              const count = formatCount(tokens, localeId);
+              const date = dateFormatter.format(cell.date);
+              const cellIndex = index * 7 + weekday;
+              return h('span', {
+                key: cell.dateKey,
+                className: 'tuc-day',
+                role: 'gridcell',
+                'data-day-index': cellIndex,
+                'data-level': levels[cellIndex],
+                'data-future': cell.future ? 'true' : 'false',
+                tabIndex: cellIndex === todayIndex ? 0 : -1,
+                title: `${date}: ${count} ${labels('tokens')}`,
+                'aria-label': `${date}: ${count} ${labels('tokens')}`,
+              });
+            })))))),
+          !hasUsage && h('div', { className: 'tuc-empty' }, labels('noData')),
+          h('footer', { className: 'tuc-foot' },
+            h('span', null, dateRange),
+            h('span', { className: 'tuc-legend', 'aria-label': `${labels('less')} — ${labels('more')}` },
+              h('span', null, labels('less')),
+              [0, 1, 2, 3, 4].map(level => h('span', { key: level, className: 'tuc-day', 'data-level': level })),
+              h('span', null, labels('more'))))));
+    }
+
+    function CalendarPanel({ useSessions, locale, sessionsService, onClose }) {
+      const snapshot = useSessions(state => state);
+      const [localeRevision, setLocaleRevision] = React.useState(() => locale.getSnapshot().revision);
+      const [refreshState, setRefreshState] = React.useState({ loading: false, count: 0, error: false });
+      React.useEffect(() => locale.subscribe(() => setLocaleRevision(locale.getSnapshot().revision)), [locale]);
+      const localeId = locale.getSnapshot().active;
+      const labels = locale.bind(NS);
+      const refreshLock = React.useRef(false);
+      const mounted = React.useRef(true);
+      React.useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+      }, []);
+      void localeRevision;
+      async function refresh() {
+        if (refreshLock.current) return;
+        refreshLock.current = true;
+        if (mounted.current) setRefreshState(state => ({ ...state, loading: true, error: false }));
+        const ids = Array.isArray(snapshot.ids) ? snapshot.ids : Object.keys(snapshot.byId || {});
+        let count = 0;
+        let error = false;
+        try {
+          for (let offset = 0; offset < ids.length; offset += 4) {
+            const results = await Promise.all(ids.slice(offset, offset + 4).map(async id => {
+              try { await sessionsService.refreshProjections(id); return true; }
+              catch { return false; }
+            }));
+            count += results.filter(Boolean).length;
+            if (results.some(result => !result)) error = true;
+          }
+        } finally {
+          refreshLock.current = false;
+          if (mounted.current) setRefreshState({ loading: false, count, error });
+        }
+      }
+      return h(React.Fragment, null,
+        h('style', null, css),
+        h('main', { className: 'tuc-page' },
+          h('header', { className: 'tuc-page-head' },
+            h('span', { className: 'tuc-page-icon', 'aria-hidden': true }, h(CalendarGlyph, { size: 24 })),
+            h('h1', { className: 'tuc-title' }, labels('title')),
+            h('span', { className: 'tuc-period' }, labels('period')),
+            h('button', { type: 'button', className: 'tuc-back-button', onClick: onClose }, labels('backToChat'))),
+          h('div', { className: 'tuc-load-row' },
+            h('button', { type: 'button', className: 'tuc-load-button', onClick: refresh, disabled: refreshState.loading },
+              refreshState.loading ? labels('loading') : labels('loadHistory')),
+            h('span', { className: 'tuc-load-status', role: 'status' },
+              refreshState.error ? labels('loadError') : refreshState.count > 0 ? `${formatCount(refreshState.count, localeId)} ${labels('loaded')}` : labels('historyNote'))),
+          h(CalendarGrid, { snapshot, localeId, labels })));
+    }
+
+    function CalendarGlyph({ size = 18 }) {
+      return h('svg', { width: size, height: size, viewBox: '0 0 20 20', fill: 'none', 'aria-hidden': true },
+        h('rect', { x: 2.5, y: 4, width: 15, height: 12, rx: 2, stroke: 'currentColor', strokeWidth: 1.5 }),
+        h('path', { d: 'M6 2.8v2.8m8-2.8v2.8M5 8.5h10M5.5 11.5h2m2.5 0h2m2.5 0h.5M5.5 14h2m2.5 0h2', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round' }));
+    }
+
+    function FooterUsage({ wide, useSessions, locale, onOpen }) {
+      const snapshot = useSessions(state => state);
+      const [localeRevision, setLocaleRevision] = React.useState(() => locale.getSnapshot().revision);
+      React.useEffect(() => locale.subscribe(() => setLocaleRevision(locale.getSnapshot().revision)), [locale]);
+      const localeId = locale.getSnapshot().active;
+      const labels = locale.bind(NS);
+      const totals = collectDays(snapshot);
+      const { todayStart, weekMonths, cells } = getCalendar(new Date(), localeId);
+      const values = cells.map(cell => totals.get(cell.dateKey) || 0);
+      const total = values.reduce((sum, value, index) => cells[index].future ? sum : sum + value, 0);
+      const maximum = Math.max(0, ...values);
+      const levels = values.map(value => value <= 0 || maximum === 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(value / maximum * 4))));
+      const weekdays = Array.from({ length: 7 }, (_, index) => labels(`weekday${index + 1}`));
+      const dateFormatter = new Intl.DateTimeFormat(localeId, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      void todayStart;
+      void localeRevision;
+      return h(React.Fragment, null,
+        h('style', null, css),
+        wide ? h('button', {
+          type: 'button',
+          className: 'tuc-mini',
+          title: `${labels('label')}: ${formatCount(total, localeId)} ${labels('tokens')}`,
+          'aria-label': `${labels('label')}: ${formatCount(total, localeId)} ${labels('tokens')}`,
+          onClick: onOpen,
+        },
+          h('span', { className: 'tuc-mini-head' },
+            h('span', { className: 'tuc-mini-title' }, h(CalendarGlyph, { size: 14 }), labels('label')),
+            h('strong', { className: 'tuc-mini-total' }, formatCount(total, localeId))),
+          h('span', { className: 'tuc-mini-months', 'aria-hidden': true }, weekMonths.map((month, index) => h('span', { key: index }, month))),
+          h('span', { className: 'tuc-mini-chart' },
+            h('span', { className: 'tuc-mini-weekdays', 'aria-hidden': true }, weekdays.map((day, index) => h('span', { key: index }, day.slice(0, 1)))),
+            h('span', { className: 'tuc-mini-days' }, cells.map((cell, index) => h('span', {
+              key: cell.dateKey,
+              className: 'tuc-day',
+              'data-level': levels[index],
+              'data-future': cell.future ? 'true' : 'false',
+              title: `${dateFormatter.format(cell.date)}: ${formatCount(values[index], localeId)} ${labels('tokens')}`,
+            }))))
+        ) : h('button', {
+          type: 'button',
+          className: 'tuc-footer-button tuc-collapsed',
+          title: `${labels('label')}: ${formatCount(total, localeId)} ${labels('tokens')}`,
+          'aria-label': `${labels('label')}: ${formatCount(total, localeId)} ${labels('tokens')}`,
+          onClick: onOpen,
+        }, h(CalendarGlyph, { size: 17 })));
+    }
+
+    return {
+      inject: ['slots', 'locale', 'sessions', 'layout'],
+      apply(ctx) {
+        const locale = ctx.locale;
+        ctx.effect(() => locale.register(NS, {
+          zh: {
+            label: 'Token 消耗', title: 'Token 消耗', period: '近 13 周', total: '合计', tokens: 'tokens',
+            less: '少', more: '多', noData: '暂无已记录的用量',
+            loadHistory: '读取历史用量', backToChat: '返回对话', loading: '正在读取…', loaded: '个会话已读取', loadError: '部分历史会话读取失败，可重试',
+            historyNote: '点按钮刷新当前会话列表中的历史投影',
+            weekday1: '一', weekday2: '二', weekday3: '三', weekday4: '四', weekday5: '五', weekday6: '六', weekday7: '日',
+          },
+          en: {
+            label: 'Token usage', title: 'Token usage', period: 'Last 13 weeks', total: 'Total', tokens: 'tokens',
+            less: 'Less', more: 'More', noData: 'No recorded usage yet',
+            loadHistory: 'Load historical usage', backToChat: 'Back to chat', loading: 'Loading…', loaded: 'sessions loaded', loadError: 'Some sessions failed to load; retry',
+            historyNote: 'Refresh history projections for the current session list',
+            weekday1: 'Mon', weekday2: 'Tue', weekday3: 'Wed', weekday4: 'Thu', weekday5: 'Fri', weekday6: 'Sat', weekday7: 'Sun',
+          },
+        }), `${NS}: dictionaries`);
+
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main', key: 'token-usage-calendar',
+        }, props => h(CalendarPanel, {
+          ...props,
+          locale,
+          sessionsService: ctx.sessions,
+          onClose: () => ctx.layout.selectPanel(null),
+        })));
+
+        ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+          name: 'sidebar.footer.action', id: 'token-usage-calendar', order: 20,
+          label: () => locale.bind(NS)('label'),
+        }, props => h(FooterUsage, {
+          ...props,
+          locale,
+          onOpen: () => ctx.layout.selectPanel('token-usage-calendar'),
+        })));
+      },
+    };
+  },
+});
