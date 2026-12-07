@@ -22,12 +22,12 @@ window.__ModuleLoader__.load({
       .tuc-load-status{color:var(--dsw-alias-label-secondary);font-size:12px}
       .tuc-card{padding:20px;border:1px solid var(--dsw-alias-border-l1);border-radius:12px;background:var(--dsw-alias-bg-layer-1)}
       .tuc-chart-scroll{max-width:100%;overflow-x:auto;padding:4px 2px}
-      .tuc-months{display:grid;grid-template-columns:repeat(13,14px);gap:5px;width:max-content;margin:0 0 8px 30px;min-height:16px}
+      .tuc-months{display:grid;grid-template-columns:repeat(var(--tuc-week-count,13),14px);gap:5px;width:max-content;margin:0 0 8px 30px;min-height:16px}
       .tuc-month{overflow:visible;color:var(--dsw-alias-label-secondary);font-size:11px;line-height:16px;white-space:nowrap}
       .tuc-chart{display:grid;grid-template-columns:24px max-content;gap:6px;align-items:start;width:max-content}
       .tuc-weekdays{display:grid;grid-template-rows:repeat(7,14px);gap:5px;color:var(--dsw-alias-label-secondary);font-size:10px;line-height:14px;text-align:center}
       .tuc-days{display:grid;grid-template-rows:repeat(7,14px);gap:5px;width:max-content}
-      .tuc-week-row{display:grid;grid-template-columns:repeat(13,14px);gap:5px;width:max-content}
+      .tuc-week-row{display:grid;grid-template-columns:repeat(var(--tuc-week-count,13),14px);gap:5px;width:max-content}
       .tuc-day{box-sizing:border-box;width:14px;height:14px;min-width:14px;padding:0;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 80%,transparent);border-radius:3px;background:var(--dsw-alias-bg-layer-2);appearance:none}
       .tuc-day:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;z-index:1}
       .tuc-day[data-level="1"]{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 28%,var(--dsw-alias-bg-layer-2));border-color:transparent}
@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
       .tuc-mini-weekdays{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:2px;align-self:stretch;color:var(--dsw-alias-label-secondary);font-size:7px;line-height:1;text-align:center}
       .tuc-mini-days{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:2px;width:100%;min-width:0}
       .tuc-mini .tuc-day{width:100%;min-width:0;height:auto;aspect-ratio:1;border-radius:2px}
-      @media(max-width:600px){.tuc-page{padding:20px 14px}.tuc-card{padding:14px}.tuc-days,.tuc-months{gap:3px}.tuc-months{grid-template-columns:repeat(13,12px)}.tuc-day{width:12px;min-width:12px;height:12px}.tuc-days{grid-template-rows:repeat(7,12px)}.tuc-week-row{grid-template-columns:repeat(13,12px);gap:3px}.tuc-weekdays{grid-template-rows:repeat(7,12px);gap:3px}}
+      @media(max-width:600px){.tuc-page{padding:20px 14px}.tuc-card{padding:14px}.tuc-days,.tuc-months{gap:3px}.tuc-months{grid-template-columns:repeat(var(--tuc-week-count,13),12px)}.tuc-day{width:12px;min-width:12px;height:12px}.tuc-days{grid-template-rows:repeat(7,12px)}.tuc-week-row{grid-template-columns:repeat(var(--tuc-week-count,13),12px);gap:3px}.tuc-weekdays{grid-template-rows:repeat(7,12px);gap:3px}}
       @media(forced-colors:active){.tuc-day[data-level]{outline:1px solid CanvasText}}
     `;
 
@@ -82,23 +82,64 @@ window.__ModuleLoader__.load({
       return totals;
     }
 
-    function getCalendar(today, localeId) {
+    const DAY_MS = 86400000;
+    function calendarDayKey(date) {
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function getCalendar(today, localeId, dayCount) {
+      const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+      const firstDay = new Date(todayStart - (dayCount - 1) * DAY_MS);
+      const leadingDays = (firstDay.getUTCDay() + 6) % 7;
+      const gridStart = todayStart - (dayCount - 1 + leadingDays) * DAY_MS;
+      const gridEnd = todayStart + (6 - ((new Date(todayStart).getUTCDay() + 6) % 7)) * DAY_MS;
+      const weekCount = Math.floor((gridEnd - gridStart) / (7 * DAY_MS)) + 1;
+      const weekMonths = Array(weekCount).fill('');
+      const cells = [];
+      let previousMonth = '';
+      const monthFormatter = new Intl.DateTimeFormat(localeId, { month: 'short', timeZone: 'UTC' });
+      for (let index = 0; index < weekCount * 7; index += 1) {
+        const date = new Date(gridStart + index * DAY_MS);
+        const week = Math.floor(index / 7);
+        const inRange = date.getTime() >= firstDay.getTime() && date.getTime() <= todayStart;
+        const monthKey = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+        if (inRange && monthKey !== previousMonth) {
+          weekMonths[week] = monthFormatter.format(date);
+          previousMonth = monthKey;
+        }
+        cells.push({
+          date,
+          dateKey: calendarDayKey(date),
+          week,
+          weekday: index % 7,
+          inRange,
+          future: date.getTime() > todayStart,
+        });
+      }
+      return { todayStart, firstDay, weekCount, weekMonths, cells };
+    }
+
+    function getAnnualCalendar(today, localeId) {
+      return getCalendar(today, localeId, 365);
+    }
+
+    function getMiniCalendar(today, localeId) {
       const todayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
       const mondayOffset = (new Date(todayStart).getUTCDay() + 6) % 7;
-      const start = todayStart - (mondayOffset + 84) * 86400000;
+      const start = todayStart - (mondayOffset + 84) * DAY_MS;
       const weekMonths = Array(13).fill('');
       const cells = [];
       let previousMonth = '';
+      const monthFormatter = new Intl.DateTimeFormat(localeId, { month: 'short', timeZone: 'UTC' });
       for (let index = 0; index < 91; index += 1) {
-        const date = new Date(start + index * 86400000);
-        const dateKey = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+        const date = new Date(start + index * DAY_MS);
         const week = Math.floor(index / 7);
         const monthKey = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
         if (monthKey !== previousMonth) {
-          weekMonths[week] = new Intl.DateTimeFormat(localeId, { month: 'short', timeZone: 'UTC' }).format(date);
+          weekMonths[week] = monthFormatter.format(date);
           previousMonth = monthKey;
         }
-        cells.push({ date, dateKey, week, weekday: index % 7, future: date.getTime() > todayStart });
+        cells.push({ date, dateKey: calendarDayKey(date), week, weekday: index % 7, future: date.getTime() > todayStart });
       }
       return { todayStart, weekMonths, cells };
     }
@@ -106,35 +147,43 @@ window.__ModuleLoader__.load({
     function CalendarGrid({ snapshot, localeId, labels }) {
       const totals = collectDays(snapshot);
       const today = new Date();
-      const { todayStart, weekMonths, cells } = getCalendar(today, localeId);
-      const amounts = cells.map(({ dateKey }) => totals.get(dateKey) || 0);
+      const { todayStart, firstDay, weekCount, weekMonths, cells } = getAnnualCalendar(today, localeId);
+      const amounts = cells.map(cell => cell.inRange ? (totals.get(cell.dateKey) || 0) : 0);
       const max = Math.max(0, ...amounts);
-      const shownTotal = cells.reduce((sum, cell) => cell.future ? sum : sum + (totals.get(cell.dateKey) || 0), 0);
+      const shownTotal = cells.reduce((sum, cell, index) => cell.inRange ? sum + amounts[index] : sum, 0);
       const hasUsage = shownTotal > 0;
       const levels = amounts.map(tokens => tokens <= 0 || max === 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(tokens / max * 4))));
       const dateFormatter = new Intl.DateTimeFormat(localeId, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
       const totalLabel = `${formatCount(shownTotal, localeId)} ${labels('tokens')}`;
-      const monthDayFormatter = new Intl.DateTimeFormat(localeId, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-      const dateRange = `${monthDayFormatter.format(cells[0].date)} – ${monthDayFormatter.format(new Date(todayStart))}`;
+      const monthDayFormatter = new Intl.DateTimeFormat(localeId, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      const dateRange = `${monthDayFormatter.format(firstDay)} – ${monthDayFormatter.format(new Date(todayStart))}`;
       const weekdayLabels = Array.from({ length: 7 }, (_, index) => labels(`weekday${index + 1}`));
       const gridRef = React.useRef(null);
-      const todayCell = cells.find(cell => cell.date.getTime() === todayStart);
-      const todayIndex = todayCell === undefined ? 0 : todayCell.week * 7 + todayCell.weekday;
-      const lastWeek = 12;
+      const todayIndex = cells.findIndex(cell => cell.date.getTime() === todayStart);
+      const firstRangeIndex = cells.findIndex(cell => cell.inRange);
+      const lastWeek = weekCount - 1;
       function handleGridKeyDown(event) {
         const index = Number(event.target?.dataset?.dayIndex);
         if (!Number.isInteger(index)) return;
         let week = Math.floor(index / 7);
         let weekday = index % 7;
-        if (event.key === 'ArrowUp') weekday = Math.max(0, weekday - 1);
-        else if (event.key === 'ArrowDown') weekday = Math.min(6, weekday + 1);
-        else if (event.key === 'ArrowLeft') week = Math.max(0, week - 1);
-        else if (event.key === 'ArrowRight') week = Math.min(lastWeek, week + 1);
-        else if (event.key === 'Home') week = 0;
-        else if (event.key === 'End') week = lastWeek;
-        else return;
+        let target;
+        if (event.key === 'Home' || event.key === 'End') {
+          const rowCells = cells.filter(cell => cell.weekday === weekday && cell.inRange);
+          const edgeCell = event.key === 'Home' ? rowCells[0] : rowCells[rowCells.length - 1];
+          target = edgeCell.week * 7 + edgeCell.weekday;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          const rowCells = cells.filter(cell => cell.weekday === weekday && cell.inRange);
+          const weekDelta = event.key === 'ArrowLeft' ? -1 : 1;
+          const targetWeek = Math.max(rowCells[0].week, Math.min(rowCells[rowCells.length - 1].week, week + weekDelta));
+          target = targetWeek * 7 + weekday;
+        } else {
+          if (event.key === 'ArrowUp') weekday = Math.max(0, weekday - 1);
+          else if (event.key === 'ArrowDown') weekday = Math.min(6, weekday + 1);
+          else return;
+          target = Math.max(firstRangeIndex, Math.min(todayIndex, week * 7 + weekday));
+        }
         event.preventDefault();
-        const target = Math.min(todayIndex, week * 7 + weekday);
         gridRef.current?.querySelector(`[data-day-index=\"${target}\"]`)?.focus();
       }
 
@@ -143,39 +192,43 @@ window.__ModuleLoader__.load({
           h('strong', { className: 'tuc-summary-value' }, totalLabel),
           h('span', { className: 'tuc-summary-label' }, labels('total'))),
         h('section', { className: 'tuc-card', 'aria-label': labels('title') },
-          h('div', { className: 'tuc-chart-scroll' },
+          h('div', { className: 'tuc-chart-scroll', style: { '--tuc-week-count': String(weekCount) } },
             h('div', { className: 'tuc-months', 'aria-hidden': true }, weekMonths.map((month, index) => h('span', { key: index, className: 'tuc-month' }, month))),
             h('div', { className: 'tuc-chart' },
-            h('div', { className: 'tuc-weekdays', 'aria-hidden': true }, weekdayLabels.map((day, index) => h('span', { key: index }, day))),
-            h('div', {
-              ref: gridRef,
-              className: 'tuc-days',
-              role: 'grid',
-              'aria-label': labels('title'),
-              onKeyDown: handleGridKeyDown,
-            }, Array.from({ length: 7 }, (_, weekday) => h('div', {
-              key: weekday,
-              className: 'tuc-week-row',
-              role: 'row',
-              'aria-label': weekdayLabels[weekday],
-            }, cells.filter(cell => cell.weekday === weekday).map(cell => {
-              const index = cell.week;
-              const tokens = amounts[index * 7 + weekday];
-              const count = formatCount(tokens, localeId);
-              const date = dateFormatter.format(cell.date);
-              const cellIndex = index * 7 + weekday;
-              return h('span', {
-                key: cell.dateKey,
-                className: 'tuc-day',
-                role: 'gridcell',
-                'data-day-index': cellIndex,
-                'data-level': levels[cellIndex],
-                'data-future': cell.future ? 'true' : 'false',
-                tabIndex: cellIndex === todayIndex ? 0 : -1,
-                title: `${date}: ${count} ${labels('tokens')}`,
-                'aria-label': `${date}: ${count} ${labels('tokens')}`,
-              });
-            })))))),
+              h('div', { className: 'tuc-weekdays', 'aria-hidden': true }, weekdayLabels.map((day, index) => h('span', { key: index }, day))),
+              h('div', {
+                ref: gridRef,
+                className: 'tuc-days',
+                role: 'grid',
+                'aria-label': labels('title'),
+                onKeyDown: handleGridKeyDown,
+              }, Array.from({ length: 7 }, (_, weekday) => h('div', {
+                key: weekday,
+                className: 'tuc-week-row',
+                role: 'row',
+                'aria-label': weekdayLabels[weekday],
+              }, cells.filter(cell => cell.weekday === weekday).map(cell => {
+                const cellIndex = cell.week * 7 + cell.weekday;
+                if (!cell.inRange) return h('span', {
+                  key: cell.dateKey,
+                  className: 'tuc-day',
+                  'data-future': 'true',
+                  'aria-hidden': true,
+                });
+                const tokens = amounts[cellIndex];
+                const count = formatCount(tokens, localeId);
+                const date = dateFormatter.format(cell.date);
+                return h('span', {
+                  key: cell.dateKey,
+                  className: 'tuc-day',
+                  role: 'gridcell',
+                  'data-day-index': cellIndex,
+                  'data-level': levels[cellIndex],
+                  tabIndex: cellIndex === todayIndex ? 0 : -1,
+                  title: `${date}: ${count} ${labels('tokens')}`,
+                  'aria-label': `${date}: ${count} ${labels('tokens')}`,
+                });
+              })))))),
           !hasUsage && h('div', { className: 'tuc-empty' }, labels('noData')),
           h('footer', { className: 'tuc-foot' },
             h('span', null, dateRange),
@@ -209,8 +262,13 @@ window.__ModuleLoader__.load({
         try {
           for (let offset = 0; offset < ids.length; offset += 4) {
             const results = await Promise.all(ids.slice(offset, offset + 4).map(async id => {
-              try { await sessionsService.refreshProjections(id); return true; }
-              catch { return false; }
+              let reference;
+              try {
+                reference = sessionsService.retain(id, { source: 'controllerOperation' });
+                await reference.ready;
+                return true;
+              } catch { return false; }
+              finally { reference?.release(); }
             }));
             count += results.filter(Boolean).length;
             if (results.some(result => !result)) error = true;
@@ -249,7 +307,7 @@ window.__ModuleLoader__.load({
       const localeId = locale.getSnapshot().active;
       const labels = locale.bind(NS);
       const totals = collectDays(snapshot);
-      const { todayStart, weekMonths, cells } = getCalendar(new Date(), localeId);
+      const { todayStart, weekMonths, cells } = getMiniCalendar(new Date(), localeId);
       const values = cells.map(cell => totals.get(cell.dateKey) || 0);
       const total = values.reduce((sum, value, index) => cells[index].future ? sum : sum + value, 0);
       const maximum = Math.max(0, ...values);
@@ -295,17 +353,17 @@ window.__ModuleLoader__.load({
         const locale = ctx.locale;
         ctx.effect(() => locale.register(NS, {
           zh: {
-            label: 'Token 消耗', title: 'Token 消耗', period: '近 13 周', total: '合计', tokens: 'tokens',
+            label: 'Token 消耗', title: 'Token 消耗', period: '近365天', total: '近365天合计', tokens: 'tokens',
             less: '少', more: '多', noData: '暂无已记录的用量',
-            loadHistory: '读取历史用量', backToChat: '返回对话', loading: '正在读取…', loaded: '个会话已读取', loadError: '部分历史会话读取失败，可重试',
-            historyNote: '点按钮刷新当前会话列表中的历史投影',
+            loadHistory: '打开会话以更新历史', backToChat: '返回对话', loading: '正在读取…', loaded: '个会话已读取', loadError: '部分历史会话读取失败，可重试',
+            historyNote: '旧投影需在打开会话后按新规则重算；被 Harness 清理的日志无法恢复',
             weekday1: '一', weekday2: '二', weekday3: '三', weekday4: '四', weekday5: '五', weekday6: '六', weekday7: '日',
           },
           en: {
-            label: 'Token usage', title: 'Token usage', period: 'Last 13 weeks', total: 'Total', tokens: 'tokens',
+            label: 'Token usage', title: 'Token usage', period: 'Last 365 days', total: '365-day total', tokens: 'tokens',
             less: 'Less', more: 'More', noData: 'No recorded usage yet',
-            loadHistory: 'Load historical usage', backToChat: 'Back to chat', loading: 'Loading…', loaded: 'sessions loaded', loadError: 'Some sessions failed to load; retry',
-            historyNote: 'Refresh history projections for the current session list',
+            loadHistory: 'Open sessions to update history', backToChat: 'Back to chat', loading: 'Loading…', loaded: 'sessions loaded', loadError: 'Some sessions failed to load; retry',
+            historyNote: 'Open sessions to rebuild old projections; logs removed by Harness cannot be recovered',
             weekday1: 'Mon', weekday2: 'Tue', weekday3: 'Wed', weekday4: 'Thu', weekday5: 'Fri', weekday6: 'Sat', weekday7: 'Sun',
           },
         }), `${NS}: dictionaries`);

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Token usage calendar",
-    "description": "Shows a daily Token usage heatmap for the last 13 weeks below the workspace list, beside Settings at the bottom of the left sidebar. Click the card to open the full panel; its “Load historical usage” action refreshes projections for the current session list. Counts only model requests whose lifecycle is complete and whose logged usage is sufficient for exact accounting; requests with missing usage or incomplete lifecycle are excluded."
+    "description": "Shows a 13-week Token usage preview in the left sidebar; click it to open the panel for the latest 365 UTC dates, including today. Counts only model requests whose lifecycle is complete and whose logged usage is sufficient for exact accounting. Projections retain up to 400 days. On upgrade, they are rebuilt from session logs that Harness can still read; logs removed or unavailable in Harness cannot be recovered."
   }
 }
