@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { deriveTurnTokenUsage } from '@deepseek-ai/dsh-token-meter/client';
 
-const DAY_LIMIT = 400;
+const DAY_LIMIT = 2600;
 const EVENT_LIMIT = 8192;
 const USAGE_EVENT_TYPES = new Set([
   'turn/start', 'turn/end', 'step/start', 'step/end',
@@ -120,7 +120,7 @@ function applyUsage(state, event) {
 
 export const dailyTokenUsageProjection = {
   key: 'localTokenUsageDays',
-  stateVersion: 2,
+  stateVersion: 3,
   stateSchema,
   init: (_header, inheritedEventCount = 0) => ({
     days: [],

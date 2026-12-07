@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Token usage calendar",
-    "description": "Shows a 13-week Token usage preview in the left sidebar; click it to open the panel for the latest 365 UTC dates, including today. Counts only model requests whose lifecycle is complete and whose logged usage is sufficient for exact accounting. Projections retain up to 400 days. On upgrade, they are rebuilt from session logs that Harness can still read; logs removed or unavailable in Harness cannot be recovered."
+    "description": "Shows a 13-week Token usage preview in the left sidebar; click it to open a calendar-year panel with the current year and previous five years, defaulting to the current year. Projections retain up to 2,600 days. Readable session logs are replayed on projection upgrade; removed or unavailable logs cannot be recovered, and older years may be incomplete."
   }
 }
